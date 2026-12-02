@@ -19,7 +19,6 @@ const PAGE_SIZE = 1000;
 const STATIC_PAGES = [
   { file: "index.html", path: "/" },
   { file: "about.html", path: "/about.html" },
-  { file: "calculator.html", path: "/calculator.html" },
   { file: "templates.html", path: "/templates.html" }
 ];
 
