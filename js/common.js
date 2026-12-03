@@ -223,12 +223,11 @@
     { id: "relationships", label: "Отношения", description: "Про разговоры, границы и внимание друг к другу." }
   ];
 
-  // Рабочий список рубрик: начинаем с fallback, затем подменяем данными из БД.
-  var categories = CATEGORIES.map(function (category) {
-    return Object.assign({}, category);
-  });
+  // В навигации показываем только рубрики из БД или кэша.
+  // CATEGORIES выше остаётся справочником старых slug-ов для совместимости ссылок.
+  var categories = [];
   var CATEGORY_MAP = {};
-  var CATEGORY_CACHE_KEY = "vp_categories_cache";
+  var CATEGORY_CACHE_KEY = "vp_categories_cache_v2";
   var categoriesLoaded = false;
   var categoriesRequest = null;
 
@@ -487,49 +486,61 @@
     }
   }
 
+  // Пункты навигации строим только из реальных рубрик, без stub-записей из URL.
+  function navCategories() {
+    return categories.filter(function (category) {
+      return category && !category.stub;
+    });
+  }
+
+  function categoryNavLink(category) {
+    var link = document.createElement("a");
+    link.textContent = category.label;
+    link.setAttribute("href", categoryUrl(category.id));
+    link.setAttribute("data-category", category.id);
+    link.setAttribute("data-vp-category-link", "true");
+    return link;
+  }
+
+  function categoryNavAnchor(nav) {
+    var selectors = [".rubrics__saved", ".rubrics__templates", ".rubrics__game", ".rubrics__about"];
+    for (var index = 0; index < selectors.length; index += 1) {
+      var element = nav.querySelector(selectors[index]);
+      if (element) return element;
+    }
+    return null;
+  }
+
   function syncCategoryNav() {
+    var items = navCategories();
+
     document.querySelectorAll(".rubrics").forEach(function (nav) {
-      var allLink = nav.querySelector('a[data-category="all"]');
-      var aboutLink = nav.querySelector(".rubrics__about");
-      var managed = Array.prototype.slice.call(nav.querySelectorAll("a[data-vp-category-link]"));
-
-      categories.forEach(function (category, index) {
-        var link = managed[index];
-        if (!link) {
-          link = document.createElement("a");
-          link.setAttribute("data-vp-new", "true");
-          nav.insertBefore(link, aboutLink || null);
-        }
-
-        link.textContent = category.label;
-        link.setAttribute("href", categoryUrl(category.id));
-        link.setAttribute("data-category", category.id);
-        link.setAttribute("data-vp-category-link", "true");
+      // Удаляем все ранее отрендеренные динамические рубрики перед вставкой.
+      Array.prototype.slice.call(nav.querySelectorAll("a[data-vp-category-link]")).forEach(function (link) {
+        link.remove();
       });
 
-      managed.slice(categories.length).forEach(function (link) {
-        if (link !== allLink && link !== aboutLink) link.remove();
+      var anchor = categoryNavAnchor(nav);
+      items.forEach(function (category) {
+        nav.insertBefore(categoryNavLink(category), anchor || null);
       });
     });
 
     document.querySelectorAll('.footer-nav[aria-label="Рубрики в подвале"]').forEach(function (nav) {
-      nav.innerHTML = categories.map(function (category) {
-        return '<a href="' + escapeHtml(categoryUrl(category.id)) +
-          '" data-category="' + escapeHtml(category.id) + '">' +
-          escapeHtml(category.label) + "</a>";
-      }).join("");
-    });
-  }
+      Array.prototype.slice.call(nav.querySelectorAll("a")).forEach(function (link) {
+        link.remove();
+      });
 
-  function bindCategoryNavClicks() {
-    document.querySelectorAll(".rubrics").forEach(function (nav) {
-      if (nav.getAttribute("data-vp-nav-bound")) return;
-      nav.setAttribute("data-vp-nav-bound", "true");
-      nav.addEventListener("click", function (event) {
-        var link = event.target.closest("a[data-vp-new]");
-        if (!link) return;
-        event.preventDefault();
-        window.location.href = categoryUrl(link.getAttribute("data-category"));
+      if (!items.length) {
+        var allLink = document.createElement("a");
+        allLink.setAttribute("href", "./");
+        allLink.textContent = "Все материалы";
+        nav.appendChild(allLink);
+        return;
+      }
+
+      items.forEach(function (category) {
+        nav.appendChild(categoryNavLink(category));
       });
     });
   }
@@ -1816,21 +1827,21 @@
     });
   }
 
-  // Страницы, где common.js подключён только для доступности:
-  // без этой метки не добавляем рубрики, форму предложек и прочий сайтовый chrome.
+  readCachedCategories();
+  seedCategoryFromLocation();
+  syncCategoryNav();
+
+  // На страницах с data-vp-a11y-only не добавляем форму предложек и прочий chrome,
+  // но публичная навигация с актуальными рубриками нужна везде.
   if (!document.documentElement.hasAttribute("data-vp-a11y-only")) {
-    readCachedCategories();
-    seedCategoryFromLocation();
-    bindCategoryNavClicks();
-    syncCategoryNav();
     initChrome();
     initTopicSuggestForm();
     syncSuggestCategories();
     bindHeadingAnchors();
     initBackToTop();
-
-    if (client) fetchCategories();
   }
+
+  if (client) fetchCategories();
 
   window.VP = {
     config: config,

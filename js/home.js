@@ -149,21 +149,12 @@
     });
   }
 
-  // В верхнем меню показываем только рубрики, где есть опубликованные статьи.
-  // Кнопка «Все» и служебные ссылки остаются всегда.
-  function syncCategoryNavVisibility() {
-    var used = Object.create(null);
-    state.posts.forEach(function (post) {
-      if (post && post.category) used[post.category] = true;
-    });
-
-    document.querySelectorAll(".rubrics a[data-vp-category-link]").forEach(function (link) {
-      link.hidden = !used[link.getAttribute("data-category")];
-    });
-  }
-
+  // Навигация показывает все существующие рубрики из categories одинаково на всех страницах.
+  // Если после загрузки рубрик выбранной в адресе рубрики больше нет, возвращаемся ко всем.
   document.addEventListener("vp:categories", function () {
-    if (state.loaded) syncCategoryNavVisibility();
+    if (!state.loaded || state.filter === "all" || state.filter === SAVED_FILTER) return;
+    if (state.postId || state.query || categoryExists(state.filter)) return;
+    navigate({ filter: "all", postId: null, query: "" }, true);
   });
 
   document.addEventListener("vp:bookmarks", function () {
@@ -908,6 +899,17 @@
       return;
     }
 
+    // Сначала получаем актуальные рубрики, чтобы прямые ссылки ?cat=... не сбрасывались.
+    await window.VP.fetchCategories();
+    if (
+      state.filter !== "all" &&
+      state.filter !== SAVED_FILTER &&
+      !categoryExists(state.filter)
+    ) {
+      state.filter = "all";
+      writeHistory(true);
+    }
+
     var result = await window.VP.fetchPublishedPosts();
     state.loading = false;
     state.loaded = true;
@@ -927,14 +929,16 @@
       console.info("Статьи загружены по старой схеме: выполните sql/migration_v2.sql, чтобы включить статусы и стили обложек.");
     }
 
-    syncCategoryNavVisibility();
     render({ scroll: false });
   }
 
   /* ---------- События ---------- */
 
-  document.querySelectorAll(".rubrics a[data-category]").forEach(function (link) {
-    link.addEventListener("click", function (event) {
+  // Делегирование нужно, потому что рубрики в шапке дорисовываются после загрузки из БД.
+  document.querySelectorAll(".rubrics").forEach(function (nav) {
+    nav.addEventListener("click", function (event) {
+      var link = event.target.closest("a[data-category]");
+      if (!link || !nav.contains(link)) return;
       event.preventDefault();
       navigate({ filter: link.getAttribute("data-category"), postId: null, query: "" }, false);
     });
