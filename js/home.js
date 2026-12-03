@@ -205,14 +205,13 @@
   }
 
   function showNextSidebarTip() {
-    if (!SIDEBAR_TIPS.length) return;
-    var index = sidebarTipIndex;
-
-    while (index === sidebarTipIndex) {
-      index = Math.floor(Math.random() * SIDEBAR_TIPS.length);
+    if (SIDEBAR_TIPS.length < 2) {
+      showSidebarTip(0);
+      return;
     }
 
-    showSidebarTip(index);
+    var offset = 1 + Math.floor(Math.random() * (SIDEBAR_TIPS.length - 1));
+    showSidebarTip(sidebarTipIndex + offset);
   }
 
   function renderSidebarPopular() {

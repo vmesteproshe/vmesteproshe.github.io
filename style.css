@@ -489,6 +489,7 @@ main {
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;
+  -webkit-hyphens: auto;
   hyphens: auto;
   overflow-wrap: break-word;
   word-break: normal;
@@ -1487,9 +1488,10 @@ main {
 @media (min-width: 1201px) {
   .article-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 700px) minmax(0, 1fr);
-    column-gap: 0;
+    grid-template-columns: 220px minmax(0, 700px);
+    column-gap: 48px;
     align-items: start;
+    justify-content: center;
   }
 
   .article-layout > .article-body {
@@ -1505,11 +1507,9 @@ main {
     top: 32px;
     grid-column: 1;
     grid-row: 1;
-    justify-self: end;
     align-self: start;
     width: 220px;
-    max-width: calc(100% - 16px);
-    margin: 52px 16px 0 0;
+    margin: 52px 0 0;
   }
 
   .article-body > .article-toc {
