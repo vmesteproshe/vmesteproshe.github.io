@@ -21,6 +21,9 @@
     !hasPlaceholders
   );
 
+  // В редакционной панели нужны все рубрики, включая пустые.
+  var isAdminPage = Boolean(document.body && document.body.classList.contains("admin-page"));
+
   var client = null;
   if (isConfigured && window.supabase && typeof window.supabase.createClient === "function") {
     try {
@@ -551,7 +554,7 @@
         return { data: categories.slice(), error: null, fallback: true };
       }
 
-      var visible = await fetchCategoryVisibility();
+      var visible = isAdminPage ? null : await fetchCategoryVisibility();
       if (visible) {
         visibleCategoryIds = visible;
         applyVisibleCategories();
@@ -1943,7 +1946,7 @@
     });
   }
 
-  readVisibleCategoryCache();
+  if (!isAdminPage) readVisibleCategoryCache();
   readCachedCategories();
   seedCategoryFromLocation();
   syncCategoryNav();
