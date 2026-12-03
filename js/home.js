@@ -23,6 +23,27 @@
 
   var startHere = document.getElementById("startHere");
   var startHereGrid = document.getElementById("startHereGrid");
+  var homeLayout = document.getElementById("homeLayout");
+  var sidebar = document.getElementById("homeSidebar");
+  var sidebarTip = document.getElementById("sidebarTip");
+  var sidebarPopular = document.getElementById("sidebarPopular");
+  var sidebarPopularList = document.getElementById("sidebarPopularList");
+
+  var SIDEBAR_TIPS = [
+    "Договаривайтесь о деньгах до того, как они закончатся: раз в месяц сверяйте общие расходы без упрёков.",
+    "Заведите общий список покупок — он снимает половину бытовых споров ещё до похода в магазин.",
+    "Не пытайтесь решить конфликт на голодный желудок: сначала ужин, потом разговор.",
+    "Разделите домашние дела по зонам ответственности, а не «пополам» — так меньше поводов для обид.",
+    "Один вечер в неделю проводите без телефонов и экранов: это дешевле любых развлечений.",
+    "Храните копии важных документов в одном месте и знайте, где они лежат, оба.",
+    "Говорите о крупных тратах до покупки, а не после: порог можно установить вместе.",
+    "Не сравнивайте свою семью с чужой лентой — там видно только лучшее.",
+    "Учитесь просить помощь у родителей и друзей заранее, а не в момент аврала.",
+    "В споре повторяйте своими словами то, что сказал партнёр, прежде чем возражать.",
+    "Считайте не «кто больше сделал», а «что осталось несделанным» — это меняет тон разговора.",
+    "Планируйте маленький совместный отдых каждый месяц, даже если это просто прогулка."
+  ];
+  var sidebarTipIndex = 0;
 
   var state = {
     posts: [],
@@ -164,6 +185,83 @@
     }
   });
   updateBookmarkCount();
+
+  /* ---------- Сайдбар ---------- */
+
+  function syncHomeLayout() {
+    var reading = Boolean(state.postId);
+
+    if (homeLayout) homeLayout.classList.toggle("home-layout--reading", reading);
+    if (sidebar) sidebar.hidden = reading;
+    if (window.VP && typeof window.VP.clearArticleToc === "function") {
+      window.VP.clearArticleToc();
+    }
+  }
+
+  function showSidebarTip(index) {
+    if (!sidebarTip || !SIDEBAR_TIPS.length) return;
+    sidebarTipIndex = ((index % SIDEBAR_TIPS.length) + SIDEBAR_TIPS.length) % SIDEBAR_TIPS.length;
+    sidebarTip.textContent = SIDEBAR_TIPS[sidebarTipIndex];
+  }
+
+  function showNextSidebarTip() {
+    if (!SIDEBAR_TIPS.length) return;
+    var index = sidebarTipIndex;
+
+    while (index === sidebarTipIndex) {
+      index = Math.floor(Math.random() * SIDEBAR_TIPS.length);
+    }
+
+    showSidebarTip(index);
+  }
+
+  function renderSidebarPopular() {
+    if (!sidebarPopular || !sidebarPopularList) return;
+
+    var top = state.posts.slice().sort(function (a, b) {
+      var viewsA = Number(a.views_count) || 0;
+      var viewsB = Number(b.views_count) || 0;
+      if (viewsA !== viewsB) return viewsB - viewsA;
+      return postTime(b) - postTime(a);
+    }).slice(0, 3);
+
+    if (!top.length) {
+      sidebarPopular.hidden = true;
+      sidebarPopularList.innerHTML = "";
+      return;
+    }
+
+    sidebarPopularList.innerHTML = top.map(function (post, index) {
+      var views = Number(post.views_count) || 0;
+      return (
+        '<li><a href="' + window.VP.escapeHtml(window.VP.homePostUrl(post.id)) + '" data-post-link="' +
+          window.VP.escapeHtml(post.id) + '">' +
+          '<span class="side-popular__rank">' + (index + 1) + "</span>" +
+          '<span class="side-popular__body">' +
+            '<span class="side-popular__title">' +
+              window.VP.escapeHtml(post.title || "Без заголовка") + "</span>" +
+            '<span class="side-popular__views">' + views + " " +
+              window.VP.plural(views, ["просмотр", "просмотра", "просмотров"]) + "</span>" +
+          "</span>" +
+        "</a></li>"
+      );
+    }).join("");
+
+    sidebarPopular.hidden = false;
+  }
+
+  function renderSidebar() {
+    if (!sidebar) return;
+
+    if (state.postId) {
+      sidebar.hidden = true;
+      return;
+    }
+
+    sidebar.hidden = false;
+    showSidebarTip(sidebarTipIndex);
+    renderSidebarPopular();
+  }
 
   function postTime(post) {
     var time = new Date(post && post.created_at).getTime();
@@ -482,8 +580,11 @@
           metaMarkup(post, "article-meta") +
         "</header>" +
         '<div class="container"><div class="article-cover">' + cover + "</div></div>" +
-        '<div class="container">' +
+        '<div class="container article-layout">' +
+          '<aside class="article-toc-float" data-article-toc aria-label="Содержание" hidden></aside>' +
           '<div class="article-body">' + content + "</div>" +
+        "</div>" +
+        '<div class="container">' +
           '<div class="article-footer">' +
             '<button class="text-btn" type="button" data-share-post data-share-title="' +
               window.VP.escapeHtml(post.title || "") + '">Поделиться</button>' +
@@ -668,11 +769,14 @@
   function render(options) {
     options = options || {};
     feed.setAttribute("aria-busy", state.loading ? "true" : "false");
+    syncHomeLayout();
 
     if (!state.loaded) {
       updateReadingProgress();
       return;
     }
+
+    renderSidebar();
 
     if (state.error) {
       resetMeta();
@@ -864,6 +968,7 @@
     window.VP.setActiveCategory(post.category);
     window.VP.updateArticleMeta(post);
     feed.innerHTML = readerMarkup(post);
+    window.VP.initArticleToc(feed);
 
     // Просмотр статьи учитывается и в режиме ?post=..., и при переходе из ленты.
     trackCurrentPostView(post);
@@ -992,6 +1097,14 @@
     }
   });
 
+  if (sidebar) {
+    sidebar.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-next-tip]");
+      if (!button) return;
+      showNextSidebarTip();
+    });
+  }
+
   if (searchForm) {
     searchForm.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -1070,6 +1183,8 @@
   state.query = "";
   syncSearchUi();
   syncSortUi();
+  syncHomeLayout();
+  showSidebarTip(0);
 
   try {
     var initialUrl = urlFor({ filter: state.filter, sort: state.sort, postId: state.postId });

@@ -102,11 +102,13 @@
 
   <main id="main">
     <div class="container">
-      <section class="start-here" id="startHere" hidden aria-labelledby="startHereTitle">
-        <div class="section-bar"><h2 class="eyebrow" id="startHereTitle">С чего начать</h2></div>
-        <div class="post-grid" id="startHereGrid"></div>
-      </section>
-      <div id="homeFeed" aria-live="polite" aria-busy="true">
+      <div class="home-layout" id="homeLayout">
+        <div class="home-main">
+          <section class="start-here" id="startHere" hidden aria-labelledby="startHereTitle">
+            <div class="section-bar"><h2 class="eyebrow" id="startHereTitle">С чего начать</h2></div>
+            <div class="post-grid" id="startHereGrid"></div>
+          </section>
+          <div id="homeFeed" aria-live="polite" aria-busy="true">
         <section class="lead-section" aria-label="Главный материал">
           <div class="section-bar"><span class="eyebrow">Главное</span></div>
           <div class="lead lead--skeleton" aria-hidden="true">
@@ -143,6 +145,35 @@
             </div>
           </div>
         </section>
+          </div>
+
+          <aside class="home-sidebar" id="homeSidebar" aria-label="Дополнительно">
+            <section class="side-block">
+              <h2 class="eyebrow side-block__title">Совет дня</h2>
+              <p class="side-tip" id="sidebarTip" aria-live="polite"></p>
+              <button class="btn btn--secondary btn--small side-btn" type="button" data-next-tip>Ещё совет</button>
+            </section>
+
+            <section class="side-block">
+              <h2 class="eyebrow side-block__title">Инструменты</h2>
+              <div class="side-tools">
+                <a class="side-tool" href="templates.html">
+                  <span class="side-tool__title">Конструктор бланков</span>
+                  <span class="side-tool__text">Заявление, согласие, доверенность — за пару минут.</span>
+                </a>
+                <a class="side-tool" href="game.html">
+                  <span class="side-tool__title">Тренажёр: накормить без слёз</span>
+                  <span class="side-tool__text">Семь ситуаций за столом — и спокойный выход.</span>
+                </a>
+              </div>
+            </section>
+
+            <section class="side-block" id="sidebarPopular" hidden>
+              <h2 class="eyebrow side-block__title">Читают сейчас</h2>
+              <ol class="side-popular" id="sidebarPopularList"></ol>
+            </section>
+          </aside>
+        </div>
       </div>
 
       <section class="project-cta" aria-labelledby="ctaTitle">

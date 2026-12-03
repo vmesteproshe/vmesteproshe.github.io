@@ -1360,6 +1360,137 @@
     );
   }
 
+  /* ---------- Плавающее оглавление статьи ---------- */
+
+  var articleTocState = {
+    scope: null,
+    headings: [],
+    links: [],
+    ticking: false
+  };
+
+  function tocHeadingLabel(heading) {
+    var clone = heading.cloneNode(true);
+    clone.querySelectorAll(".heading-anchor").forEach(function (anchor) {
+      anchor.remove();
+    });
+    return (clone.textContent || "").trim() || "Раздел";
+  }
+
+  function setActiveTocLink(id) {
+    articleTocState.links.forEach(function (link) {
+      var active = link.getAttribute("data-toc-link") === id;
+      link.classList.toggle("is-active", active);
+      if (active) {
+        link.setAttribute("aria-current", "true");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  function updateActiveToc() {
+    articleTocState.ticking = false;
+
+    var scope = articleTocState.scope;
+    if (!scope || !scope.isConnected) {
+      clearArticleToc();
+      return;
+    }
+
+    var headings = articleTocState.headings;
+    if (!headings.length) return;
+
+    var offset = 160;
+    var current = headings[0];
+    headings.forEach(function (heading) {
+      if (heading.getBoundingClientRect().top <= offset) current = heading;
+    });
+
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+      current = headings[headings.length - 1];
+    }
+
+    if (current) setActiveTocLink(current.id);
+  }
+
+  function scheduleTocUpdate() {
+    if (!articleTocState.scope || articleTocState.ticking) return;
+    articleTocState.ticking = true;
+    window.requestAnimationFrame(updateActiveToc);
+  }
+
+  function clearArticleToc() {
+    articleTocState.scope = null;
+    articleTocState.headings = [];
+    articleTocState.links = [];
+  }
+
+  // Собирает оглавление по всем h2 статьи; показываем от двух заголовков.
+  function initArticleToc(scope) {
+    var toc = scope && scope.querySelector("[data-article-toc]");
+    var body = scope && scope.querySelector(".article-body");
+
+    if (!toc || !body) {
+      clearArticleToc();
+      return;
+    }
+
+    var headings = Array.prototype.slice.call(body.querySelectorAll("h2")).filter(function (heading) {
+      return Boolean(heading.id);
+    });
+
+    if (headings.length < 2) {
+      toc.hidden = true;
+      toc.innerHTML = "";
+      clearArticleToc();
+      return;
+    }
+
+    var items = headings.map(function (heading) {
+      var id = heading.getAttribute("id");
+      return '<li><a href="#' + escapeHtml(id) + '" data-toc-link="' + escapeHtml(id) + '">' +
+        escapeHtml(tocHeadingLabel(heading)) + "</a></li>";
+    });
+
+    toc.innerHTML =
+      '<p class="article-toc-float__title">Содержание</p>' +
+      '<nav aria-label="Разделы статьи"><ol>' + items.join("") + "</ol></nav>";
+    toc.hidden = false;
+
+    articleTocState.scope = scope;
+    articleTocState.headings = headings;
+    articleTocState.links = Array.prototype.slice.call(toc.querySelectorAll("[data-toc-link]"));
+    updateActiveToc();
+  }
+
+  document.addEventListener("click", function (event) {
+    var target = event.target;
+    if (!target || typeof target.closest !== "function") return;
+    var link = target.closest("[data-toc-link]");
+    if (!link) return;
+
+    event.preventDefault();
+    var id = link.getAttribute("data-toc-link");
+    var heading = id ? document.getElementById(id) : null;
+    if (!heading) return;
+
+    var reduceMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heading.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    setActiveTocLink(id);
+
+    try {
+      history.replaceState(history.state, "", "#" + encodeURIComponent(id));
+    } catch (error) {
+      window.location.hash = id;
+    }
+  });
+
+  window.addEventListener("scroll", scheduleTocUpdate, { passive: true });
+  window.addEventListener("resize", scheduleTocUpdate);
+  window.addEventListener("load", scheduleTocUpdate);
+
   function coverMarkup(post, options) {
     options = options || {};
     var category = getCategory(post && post.category);
@@ -1980,6 +2111,8 @@
     plainText: plainText,
     plural: plural,
     renderMarkdown: renderMarkdown,
+    initArticleToc: initArticleToc,
+    clearArticleToc: clearArticleToc,
     coverMarkup: coverMarkup,
     normalizeCoverVariant: normalizeCoverVariant,
     normalizePost: normalizePost,

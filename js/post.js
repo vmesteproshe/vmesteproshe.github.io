@@ -98,8 +98,11 @@
         '<div class="container"><div class="article-cover">' +
           window.VP.coverMarkup(post, { eager: true }) +
         "</div></div>" +
-        '<div class="container">' +
+        '<div class="container article-layout">' +
+          '<aside class="article-toc-float" data-article-toc aria-label="Содержание" hidden></aside>' +
           '<div class="article-body">' + content + "</div>" +
+        "</div>" +
+        '<div class="container">' +
           '<div class="article-footer">' +
             '<button class="text-btn" type="button" data-share-post data-share-title="' +
               window.VP.escapeHtml(post.title || "") + '">Поделиться</button>' +
@@ -293,6 +296,7 @@
 
     root.innerHTML = articleMarkup(post);
     root.setAttribute("aria-busy", "false");
+    window.VP.initArticleToc(root);
 
     window.VP.trackPostView(post);
     bindVote(post);
