@@ -347,14 +347,28 @@ a.tag:hover {
 .rubrics {
   display: flex;
   align-items: center;
-  gap: 25px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  gap: 18px;
+  flex-wrap: wrap;
 }
 
-.rubrics::-webkit-scrollbar {
-  display: none;
+.rubrics__group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  min-width: 0;
+}
+
+.rubrics__group--right {
+  margin-left: auto;
+}
+
+.rubrics__divider {
+  display: inline-block;
+  flex: none;
+  width: 1px;
+  height: 11px;
+  background: var(--line);
 }
 
 .rubrics a {
@@ -381,27 +395,6 @@ a.tag:hover {
 .rubrics a[aria-current="page"] {
   border-bottom-color: var(--accent);
   color: var(--text);
-}
-
-.rubrics__templates {
-  margin-left: auto;
-}
-
-.rubrics__game {
-  margin-left: 0;
-}
-
-.rubrics__about {
-  margin-left: 0;
-}
-
-.rubrics__about::before {
-  content: "";
-  display: inline-block;
-  width: 1px;
-  height: 11px;
-  margin-right: 19px;
-  background: var(--line);
 }
 
 /* ---------- Сортировка материалов ---------- */
@@ -4008,16 +4001,6 @@ mark {
     display: none;
   }
 
-  .rubrics__templates,
-  .rubrics__game,
-  .rubrics__about {
-    margin-left: 0;
-  }
-
-  .rubrics__about::before {
-    display: none;
-  }
-
   .project-cta {
     grid-template-columns: 1fr;
     align-items: start;
@@ -4063,10 +4046,6 @@ mark {
 
   .header-date {
     display: none;
-  }
-
-  .rubrics {
-    gap: 20px;
   }
 
   .rubrics a {
@@ -4387,10 +4366,6 @@ mark {
 @media (max-width: 480px) {
   .brand__name {
     font-size: 21px;
-  }
-
-  .rubrics {
-    gap: 17px;
   }
 
   .rubrics a {

@@ -43,10 +43,15 @@
       </div>
     </div>
     <nav class="container rubrics" aria-label="Рубрики">
-      <a href="./">Все</a>
-      <a class="rubrics__templates" href="templates.html">Шаблоны</a>
-      <a class="rubrics__game" href="game.html" aria-current="page">Игра</a>
-      <a class="rubrics__about" href="about.html">О проекте</a>
+      <div class="rubrics__group rubrics__group--left" data-nav-group="left">
+        <a href="./">Все</a>
+      </div>
+      <div class="rubrics__group rubrics__group--right" data-nav-group="right">
+        <a class="rubrics__templates" href="templates.html">Шаблоны</a>
+        <a class="rubrics__game" href="game.html" aria-current="page">Игра</a>
+        <span class="rubrics__divider" aria-hidden="true"></span>
+        <a class="rubrics__about" href="about.html">О проекте</a>
+      </div>
     </nav>
   </header>
 

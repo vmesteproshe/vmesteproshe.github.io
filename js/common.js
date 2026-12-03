@@ -228,6 +228,9 @@
   var categories = [];
   var CATEGORY_MAP = {};
   var CATEGORY_CACHE_KEY = "vp_categories_cache_v2";
+  var VISIBLE_CATEGORY_CACHE_KEY = "vp_categories_visible_v2";
+  // null — данные ещё не загружены: рубрики не фильтруем.
+  var visibleCategoryIds = null;
   var categoriesLoaded = false;
   var categoriesRequest = null;
 
@@ -314,6 +317,51 @@
     }
   }
 
+  function readVisibleCategoryCache() {
+    try {
+      var raw = window.localStorage.getItem(VISIBLE_CATEGORY_CACHE_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      if (!Array.isArray(parsed)) return false;
+      visibleCategoryIds = parsed.filter(function (id) {
+        return typeof id === "string" && id;
+      });
+      return true;
+    } catch (error) {
+      console.warn("Не удалось прочитать кэш видимых рубрик:", error);
+      return false;
+    }
+  }
+
+  function persistVisibleCategories() {
+    try {
+      window.localStorage.setItem(
+        VISIBLE_CATEGORY_CACHE_KEY,
+        JSON.stringify(visibleCategoryIds || [])
+      );
+    } catch (error) {
+      console.warn("Не удалось кэшировать видимые рубрики:", error);
+    }
+  }
+
+  // Рубрики без опубликованных материалов скрываются на всех публичных страницах.
+  function applyVisibleCategories() {
+    if (!visibleCategoryIds) return false;
+
+    var visible = Object.create(null);
+    visibleCategoryIds.forEach(function (id) {
+      visible[id] = true;
+    });
+
+    var kept = categories.filter(function (category) {
+      return visible[category.id];
+    });
+    if (kept.length === categories.length) return false;
+
+    categories.splice.apply(categories, [0, categories.length].concat(kept));
+    rebuildCategoryMap();
+    return true;
+  }
+
   // Применяет новый порядок рубрик к интерфейсу и кэшу (после сохранения в БД).
   function applyCategoryOrder(orderedIds) {
     if (!Array.isArray(orderedIds) || !orderedIds.length) return false;
@@ -345,7 +393,7 @@
     return true;
   }
 
-  function applyCategoryRows(rows, persist) {
+  function applyCategoryRows(rows, persist, notify) {
     if (!Array.isArray(rows) || !rows.length) return false;
 
     var sorted = rows.slice().sort(compareCategories);
@@ -376,8 +424,9 @@
     rebuildCategoryMap();
 
     if (persist) persistCategories();
-
-    document.dispatchEvent(new CustomEvent("vp:categories", { detail: categories.slice() }));
+    if (notify !== false) {
+      document.dispatchEvent(new CustomEvent("vp:categories", { detail: categories.slice() }));
+    }
     return true;
   }
 
@@ -398,6 +447,16 @@
           sortOrder: Number(item.sortOrder) || 0
         };
       });
+
+      if (visibleCategoryIds) {
+        var visible = Object.create(null);
+        visibleCategoryIds.forEach(function (id) {
+          visible[id] = true;
+        });
+        cached = cached.filter(function (item) {
+          return visible[item.id];
+        });
+      }
 
       if (!cached.length) return false;
       cached.sort(compareCategories);
@@ -435,6 +494,37 @@
     rebuildCategoryMap();
   }
 
+  // Возвращает id рубрик, в которых есть хотя бы одна опубликованная статья.
+  // null означает, что проверить не удалось — тогда рубрики не скрываем.
+  async function fetchCategoryVisibility() {
+    if (!client) return null;
+
+    var attempts = [
+      { fields: "id,category,status,publish_at", filterByStatus: true },
+      { fields: "id,category,status", filterByStatus: true },
+      { fields: "id,category,status", filterByStatus: false },
+      { fields: "id,category", filterByStatus: false }
+    ];
+
+    var response = null;
+    for (var index = 0; index < attempts.length; index += 1) {
+      var query = client.from("posts").select(attempts[index].fields);
+      if (attempts[index].filterByStatus) query = query.eq("status", "published");
+      response = await query;
+      if (!response.error || !isMissingColumnError(response.error)) break;
+    }
+
+    if (!response || response.error || !Array.isArray(response.data)) return null;
+
+    var seen = Object.create(null);
+    response.data.forEach(function (post) {
+      if (!isPubliclyVisible(post)) return;
+      var id = String((post && post.category) || "");
+      if (id) seen[id] = true;
+    });
+    return Object.keys(seen);
+  }
+
   async function fetchCategories(options) {
     options = options || {};
 
@@ -455,9 +545,24 @@
         return { data: categories.slice(), error: response.error, fallback: true };
       }
 
-      var applied = applyCategoryRows(response.data, true);
-      categoriesLoaded = applied;
-      return { data: categories.slice(), error: null, fallback: !applied };
+      var applied = applyCategoryRows(response.data, false, false);
+      if (!applied) {
+        categoriesLoaded = false;
+        return { data: categories.slice(), error: null, fallback: true };
+      }
+
+      var visible = await fetchCategoryVisibility();
+      if (visible) {
+        visibleCategoryIds = visible;
+        applyVisibleCategories();
+        persistVisibleCategories();
+      }
+
+      persistCategories();
+      document.dispatchEvent(new CustomEvent("vp:categories", { detail: categories.slice() }));
+
+      categoriesLoaded = true;
+      return { data: categories.slice(), error: null, fallback: false };
     })().catch(function (error) {
       categoriesLoaded = false;
       return { data: categories.slice(), error: error, fallback: true };
@@ -502,13 +607,24 @@
     return link;
   }
 
-  function categoryNavAnchor(nav) {
+  // Динамические рубрики добавляем только в левую группу: сразу после «Все»
+  // и перед «Сохранённым». На страницах без «Сохранённого» — в конец левой группы.
+  function categoryNavTarget(nav) {
+    var group = nav.querySelector('[data-nav-group="left"]');
+    if (group) {
+      return {
+        parent: group,
+        anchor: group.querySelector(".rubrics__saved") || null
+      };
+    }
+
+    // Запасной вариант для разметки без групп.
     var selectors = [".rubrics__saved", ".rubrics__templates", ".rubrics__game", ".rubrics__about"];
     for (var index = 0; index < selectors.length; index += 1) {
       var element = nav.querySelector(selectors[index]);
-      if (element) return element;
+      if (element) return { parent: nav, anchor: element };
     }
-    return null;
+    return { parent: nav, anchor: null };
   }
 
   function syncCategoryNav() {
@@ -520,9 +636,9 @@
         link.remove();
       });
 
-      var anchor = categoryNavAnchor(nav);
+      var target = categoryNavTarget(nav);
       items.forEach(function (category) {
-        nav.insertBefore(categoryNavLink(category), anchor || null);
+        target.parent.insertBefore(categoryNavLink(category), target.anchor);
       });
     });
 
@@ -1827,6 +1943,7 @@
     });
   }
 
+  readVisibleCategoryCache();
   readCachedCategories();
   seedCategoryFromLocation();
   syncCategoryNav();
