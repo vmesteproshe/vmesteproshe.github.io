@@ -40,6 +40,11 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+html,
+body {
+  overflow-x: hidden;
+}
+
 body.admin-page {
   background: var(--bg);
 }
@@ -401,6 +406,63 @@ a.tag:hover {
 .rubrics a[aria-current="page"] {
   border-bottom-color: var(--accent);
   color: var(--text);
+}
+
+@media (max-width: 768px) {
+  .rubrics {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    row-gap: 0;
+  }
+
+  .rubrics__group {
+    flex-wrap: nowrap;
+    gap: 16px;
+    row-gap: 0;
+    min-width: 0;
+  }
+
+  .rubrics__group--right {
+    order: 1;
+    margin-left: 0;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .rubrics__group--right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rubrics__group--right a {
+    font-size: 12px;
+  }
+
+  .rubrics__group--left {
+    order: 2;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .rubrics__group--left::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rubrics__divider {
+    display: none;
+  }
+
+  .rubrics a {
+    padding: 10px 0;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
 }
 
 /* ---------- Сортировка материалов ---------- */
@@ -1463,6 +1525,78 @@ main {
 
 /* Плавающее оглавление слева от колонки текста */
 
+
+/* ????????? ?????????? (?????????????, ????? ??????? ??????) */
+.mobile-toc {
+  display: none;
+  margin: 0 0 24px;
+  border: 1px solid var(--line);
+  background: #fafaf9;
+}
+
+.mobile-toc__summary {
+  padding: 14px 16px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mobile-toc__summary::-webkit-details-marker {
+  display: none;
+}
+
+.mobile-toc__summary::after {
+  content: "+";
+  flex: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.mobile-toc[open] .mobile-toc__summary::after {
+  content: "?";
+}
+
+.mobile-toc__nav {
+  padding: 0 16px 14px;
+}
+
+.mobile-toc__nav ol {
+  margin: 0;
+  padding-left: 20px;
+  color: #444444;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mobile-toc__nav li + li {
+  margin-top: 8px;
+}
+
+.mobile-toc__nav a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.mobile-toc__nav a:hover {
+  color: var(--text);
+  border-bottom-color: var(--line);
+}
+
+@media (max-width: 1200px) {
+  .mobile-toc {
+    display: block;
+  }
+}
 .article-toc-float {
   display: none;
 }
@@ -3053,6 +3187,12 @@ main {
   outline: none;
 }
 
+@media (max-width: 768px) {
+  .header-search__input {
+    font-size: 16px;
+  }
+}
+
 .header-search__input::placeholder {
   color: #999999;
 }
@@ -3957,6 +4097,7 @@ mark {
   border: 1px solid var(--line);
   background: var(--surface);
   overflow: auto;
+  overflow-x: hidden;
 }
 
 .document-sheet {
@@ -4057,6 +4198,7 @@ mark {
   border-collapse: collapse;
   font-size: 11px;
   line-height: 1.4;
+  table-layout: fixed;
 }
 
 .doc-table th,
@@ -4065,6 +4207,8 @@ mark {
   border: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .doc-table th {
@@ -4298,17 +4442,29 @@ mark {
   }
 
   .rubrics a {
-    padding: 8px 0 11px;
-    font-size: 10px;
+    padding: 9px 0;
   }
 
   .lead-section {
-    padding-top: 27px;
+    padding-top: 20px;
   }
 
   .lead {
-    padding-bottom: 36px;
-    margin-bottom: 32px;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding-bottom: 28px;
+    margin-bottom: 28px;
+  }
+
+  .lead__media {
+    grid-column: 1;
+    grid-row: 1;
+    aspect-ratio: 16 / 9;
+  }
+
+  .lead__body {
+    grid-column: 1;
+    grid-row: 2;
   }
 
   .lead__excerpt {
@@ -4324,12 +4480,12 @@ mark {
   }
 
   .feed .section-bar {
-    margin-bottom: 22px;
+    margin-bottom: 18px;
   }
 
   .post-grid {
     grid-template-columns: 1fr;
-    gap: 38px;
+    gap: 28px;
   }
 
   .card__media {
@@ -4338,6 +4494,26 @@ mark {
 
   .card__title {
     font-size: 23px;
+  }
+
+  .start-here {
+    padding: 20px 0 24px;
+  }
+
+  .start-here .section-bar {
+    margin-bottom: 14px;
+  }
+
+  .home-layout {
+    gap: 24px;
+  }
+
+  .home-sidebar {
+    gap: 14px;
+  }
+
+  .side-block {
+    padding: 16px;
   }
 
   .filter-head {
@@ -4350,9 +4526,9 @@ mark {
   }
 
   .project-cta {
-    margin: 58px 0 68px;
-    padding: 28px 22px;
-    gap: 26px;
+    margin: 40px 0 48px;
+    padding: 24px 20px;
+    gap: 20px;
   }
 
   .project-cta__text h2 {
@@ -4496,7 +4672,31 @@ mark {
 
   .sheet-wrap,
   .document-sheet {
-    padding: 20px;
+    padding: 16px;
+  }
+
+  .sheet-wrap {
+    overflow-x: hidden;
+  }
+
+  .document-sheet {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .templates-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .preview-column {
+    position: static;
+    min-width: 0;
+  }
+
+  .builder-column {
+    min-width: 0;
   }
 
   .login-view {
@@ -4700,13 +4900,64 @@ mark {
   }
 }
 
+/* Mobile home/lead 768px guarantee */
+
+@media (max-width: 768px) {
+  .lead {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .lead__media {
+    grid-column: 1;
+    grid-row: 1;
+    aspect-ratio: 16 / 9;
+  }
+
+  .lead__body {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .lead-section {
+    padding-top: 20px;
+  }
+
+  .feed .section-bar {
+    margin-bottom: 18px;
+  }
+
+  .start-here {
+    padding: 20px 0 24px;
+  }
+
+  .start-here .section-bar {
+    margin-bottom: 14px;
+  }
+
+  .home-layout {
+    gap: 24px;
+  }
+
+  .home-sidebar {
+    gap: 14px;
+  }
+
+  .project-cta {
+    margin: 40px 0 48px;
+  }
+
+  .templates-grid {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 640px) {
   .header-search {
     padding: 0 10px;
   }
 
   .header-search__input {
-    font-size: 12px;
+    font-size: 16px;
   }
 
   .suggest__inner {
