@@ -408,60 +408,78 @@ a.tag:hover {
   color: var(--text);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
+  .site-header,
+  .header-main,
+  .header-sort-row,
+  .header-search-row {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
   .rubrics {
+    display: flex;
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     gap: 0;
     row-gap: 0;
+    overflow: visible;
   }
 
   .rubrics__group {
+    display: flex;
     flex-wrap: nowrap;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     gap: 16px;
     row-gap: 0;
-    min-width: 0;
+    padding-right: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .rubrics__group::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   .rubrics__group--right {
     order: 1;
     margin-left: 0;
     border-bottom: 1px solid var(--line);
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .rubrics__group--right::-webkit-scrollbar {
-    display: none;
-  }
-
-  .rubrics__group--right a {
-    font-size: 12px;
   }
 
   .rubrics__group--left {
     order: 2;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .rubrics__group--left::-webkit-scrollbar {
-    display: none;
   }
 
   .rubrics__divider {
     display: none;
   }
 
+  .rubrics a,
+  .rubrics button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
   .rubrics a {
     padding: 10px 0;
     font-size: 12px;
     line-height: 1.2;
-    white-space: nowrap;
   }
 }
 
